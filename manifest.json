@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.apanic.ssh-touch",
+  "name": "SSH Touch",
+  "version": "1.0.0",
+  "author": "apanic",
+  "license": "MIT",
+  "description": "Shows when an SSH security key (YubiKey, Nitrokey, any FIDO2 key) is waiting for a touch, and which host is asking",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "SSH Touch",
+    "description": "Lights up while an SSH security key waits for a touch; click for recent requests",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

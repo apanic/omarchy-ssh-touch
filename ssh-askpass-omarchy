@@ -1,0 +1,83 @@
+#!/bin/bash
+# SSH_ASKPASS helper for Omarchy: shows "touch your security key" requests from
+# OpenSSH (ed25519-sk / YubiKey) as an Omarchy notification naming the ssh
+# command that is asking, and records each request for the "SSH Touch" bar
+# widget (io.github.apanic.ssh-touch) in $XDG_RUNTIME_DIR/ssh-touch/events.jsonl.
+#
+# OpenSSH runs the askpass with SSH_ASKPASS_PROMPT=none for these notices and
+# sends SIGTERM once the key was touched or the attempt ended. Ctrl+C, or ssh
+# going away first, is recorded as cancelled.
+#
+# In a terminal, ssh only uses the askpass for touch requests when BatchMode is
+# on (otherwise it prints the request in the terminal): set `BatchMode yes` for
+# the hosts that use the security key.
+# Any other askpass request (passphrase, yes/no confirmation) is refused on
+# purpose: it exits 1, so ssh treats it as "no" or falls back to the terminal.
+
+[[ ${SSH_ASKPASS_PROMPT:-} == none ]] || exit 1
+
+timeout_s=120
+parent=$PPID
+dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ssh-touch"
+log="$dir/events.jsonl"
+
+# The asking command: the parent ssh process's argv.
+mapfile -d '' argv </proc/$parent/cmdline 2>/dev/null
+what="${argv[*]}"
+((${#what} > 200)) && what="${what:0:197}..."
+[[ -n $what ]] || what="ssh"
+
+# The destination: ssh's first argument that is neither an option nor an
+# option's value.
+host=""
+for ((i = 1; i < ${#argv[@]}; i++)); do
+  a=${argv[i]}
+  case $a in
+    -[BbcDEeFIiJLlmOoPpQRSWw]) ((i++)) ;;
+    -*) ;;
+    *) host=${a##*@}; break ;;
+  esac
+done
+host=${host:0:64}
+
+id="$parent-$(date +%s%N)"
+now_ms() { date +%s%3N; }
+
+record() { # event fields as jq --arg pairs
+  mkdir -p -m 700 "$dir" 2>/dev/null || return
+  (
+    flock 9
+    jq -nc --arg id "$id" --argjson t "$(now_ms)" "$@" \
+      '{v: 1, id: $id, t: $t} + ($ARGS.named | del(.id, .t))' >>"$log"
+    # Keep the file small: the widget shows only the latest requests.
+    if (($(wc -l <"$log") > 200)); then
+      # In place (same file), so the widget's file watch keeps working.
+      tail -n 100 "$log" >"$log.tmp" && cat "$log.tmp" >"$log"; rm -f "$log.tmp"
+    fi
+  ) 9>"$dir/.lock"
+}
+
+record --arg event start --arg host "$host" --arg cmd "$what"
+
+notif=$(omarchy notification send -p --sticky -u critical -g 󰌋 \
+  --app-name "SSH" "Touch your security key" "$what" 2>/dev/null)
+
+finish() {
+  [[ $notif =~ ^[0-9]+$ ]] && busctl --user call org.freedesktop.Notifications \
+    /org/freedesktop/Notifications org.freedesktop.Notifications \
+    CloseNotification u "$notif" >/dev/null 2>&1
+  record --arg event end --arg outcome "$1"
+  exit 0
+}
+# SIGTERM comes from ssh when it is done waiting (normally: you touched the
+# key). Ctrl+C in the terminal reaches us directly as SIGINT: cancelled.
+trap 'finish done' TERM
+trap 'finish cancelled' INT HUP
+
+# Wait for ssh to stop us; notice if ssh disappears first; give up eventually.
+for ((s = 0; s < timeout_s; s++)); do
+  kill -0 "$parent" 2>/dev/null || finish cancelled
+  sleep 1 &
+  wait $!
+done
+finish timeout

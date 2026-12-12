@@ -1,0 +1,13 @@
+{
+  "tooltip.waiting": "Touch your security key\n%1",
+  "tooltip.last": "Last request: %1, %2 ago",
+  "tooltip.idle": "No security key requests yet",
+  "popup.title": "Security key requests",
+  "popup.empty": "Nothing yet. Requests appear here when SSH asks for a touch.",
+  "outcome.waiting": "waiting %1",
+  "outcome.done": "confirmed in %1",
+  "outcome.cancelled": "cancelled after %1",
+  "outcome.timeout": "timed out after %1",
+  "time.seconds": "%1 s",
+  "time.minutes": "%1 min"
+}
