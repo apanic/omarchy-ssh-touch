@@ -17,6 +17,13 @@ makes that visible:
 Seeing *which command* wants your touch is the point: if the key blinks and the bar
 names something you didn't start, don't touch it.
 
+## Works well with
+
+SSH Touch only shows touch requests; it doesn't create or manage keys. For that, see
+[FIDO2 Security Key Suite](https://github.com/Erijl/omarchy-fido2-key-suite) and
+[Omarchy YubiKey](https://github.com/marselnenaj/omarchy-yubikey), which both mint
+`ed25519-sk` SSH keys (and handle sudo, polkit and the lock screen).
+
 ## Requirements
 
 - Omarchy with the Quickshell-based shell (4.5+)
