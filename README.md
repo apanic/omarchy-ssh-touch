@@ -8,11 +8,11 @@ blinks, and a command started from a script or an AI agent simply hangs. SSH Tou
 makes that visible:
 
 - **In the bar:** the key icon lights up and breathes, with the host that is asking
-  (`󰌋 server1`). A brief check mark confirms the touch.
+  (`󰌋 server1`).
 - **Notification:** "Touch your security key" with the full ssh command, removed
   again the moment you touch the key or the attempt ends.
 - **Popup (click the icon):** the latest requests: host, time, the command, and how
-  each ended: confirmed (and how fast), cancelled, or timed out.
+  each ended: ended (ssh stopped waiting), cancelled, or timed out.
 
 Seeing *which command* wants your touch is the point: if the key blinks and the bar
 names something you didn't start, don't touch it.
@@ -29,14 +29,14 @@ without a terminal, so the request is invisible. The key just blinks and the age
 seems stuck.
 
 SSH Touch closes that gap. The bar names the host and the notification shows the exact
-command that wants your touch, e.g. `ssh server1 sudo systemctl restart nginx`, so you
+command that wants your touch, e.g. `ssh server1 ./deploy.sh`, so you
 approve or refuse knowingly:
 
 - **Expected?** Touch the key; the agent continues.
 - **Not what you asked for?** Don't touch it. The request times out (or press Ctrl+C
   where it runs) and nothing happens on the server.
-- **Afterwards:** the popup keeps a short history of what was confirmed, cancelled or
-  left to time out.
+- **Afterwards:** the popup keeps a short history of what ended, was cancelled or
+  timed out.
 
 A tip for agents: they should batch their work into one `ssh` session where they can,
 so you're asked once instead of for every command.
@@ -46,7 +46,7 @@ so you're asked once instead of for every command.
 SSH Touch only shows touch requests; it doesn't create or manage keys. For that, see
 [FIDO2 Security Key Suite](https://github.com/Erijl/omarchy-fido2-key-suite) and
 [Omarchy YubiKey](https://github.com/marselnenaj/omarchy-yubikey), which both mint
-`ed25519-sk` SSH keys (and handle sudo, polkit and the lock screen).
+`ed25519-sk` SSH keys (and handle system authentication and the lock screen).
 
 ## Requirements
 
@@ -95,7 +95,7 @@ Open a new terminal (or log in again) and try `ssh server1 true`.
 ## Usage
 
 - **Bar:** dimmed key when idle; lit, breathing and naming the host while a touch is
-  waiting; a check mark for a moment after the touch. Hover for the full command.
+  waiting. Hover for the full command.
 - **Click:** the popup with the latest 8 requests.
 - Requests made without a terminal (scripts, cron, agents) show up the same way:
   ssh always uses the askpass when it has no terminal.
@@ -103,14 +103,19 @@ Open a new terminal (or log in again) and try `ssh server1 true`.
 ## How it works
 
 OpenSSH runs `$SSH_ASKPASS` with `SSH_ASKPASS_PROMPT=none` while it waits for a touch,
-and stops it with SIGTERM when it's done. The helper `ssh-askpass-omarchy`:
+and stops it with SIGTERM when it stops waiting. The helper `ssh-askpass-omarchy`:
 
 1. reads the waiting `ssh` command line from its parent process,
 2. shows the notification and appends a `start` event to
    `$XDG_RUNTIME_DIR/ssh-touch/events.jsonl` (private directory, in RAM, capped at
    200 lines),
-3. records `end` as `done` (SIGTERM from ssh), `cancelled` (Ctrl+C, or ssh exited
+3. records `end` as `ended` (SIGTERM from ssh), `cancelled` (Ctrl+C, or ssh exited
    first) or `timeout` (2 minutes).
+
+`ended` is deliberately neutral. SIGTERM only means ssh stopped waiting; it usually
+follows a touch, but it does not prove one (ssh also stops the helper when it is killed
+or the key errors), and it says nothing about whether the login succeeded. So SSH Touch
+never shows a request as confirmed.
 
 The widget watches that file. It does no polling while idle; a 1-second timer runs
 only while a request is waiting or the popup is open.
@@ -136,7 +141,7 @@ from `bar.layout` in `~/.config/omarchy/shell.json`).
   lengths, strips control characters and rejects future timestamps, and every label
   renders as `Text.PlainText` (the bar tooltip is plain text too).
 - Nothing leaves the machine; the log lives in RAM and is gone after a reboot.
-- No network access, no sudo, no background processes while idle.
+- No network access, no privilege escalation, no background processes while idle.
 
 ## Development
 

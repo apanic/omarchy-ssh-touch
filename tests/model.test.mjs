@@ -13,14 +13,14 @@ const line = (o) => JSON.stringify({ v: 1, ...o })
 test("pairs start and end, newest first", () => {
   const text = [
     line({ id: "a", t: NOW - 9000, event: "start", host: "server2", cmd: "ssh server2" }),
-    line({ id: "a", t: NOW - 7000, event: "end", outcome: "done" }),
+    line({ id: "a", t: NOW - 7000, event: "end", outcome: "ended" }),
     line({ id: "b", t: NOW - 3000, event: "start", host: "server1", cmd: "ssh server1 sh -s" }),
   ].join("\n")
   const r = Model.parse(text, NOW)
   assert.equal(r.requests.length, 2)
   assert.equal(r.requests[0].host, "server1")
   assert.equal(r.pending.id, "b")
-  assert.equal(r.requests[1].outcome, "done")
+  assert.equal(r.requests[1].outcome, "ended")
 })
 
 test("an open request older than the helper's timeout is not pending", () => {
@@ -36,7 +36,7 @@ test("garbage, wrong versions and future timestamps are skipped", () => {
     JSON.stringify({ v: 2, id: "y", t: NOW, event: "start" }),
     line({ id: "z", t: NOW + 10 * 60_000, event: "start", host: "future", cmd: "x" }),
     line({ id: "", t: NOW, event: "start" }),
-    line({ id: "e", t: NOW, event: "end", outcome: "done" }),
+    line({ id: "e", t: NOW, event: "end", outcome: "ended" }),
   ].join("\n")
   const r = Model.parse(text, NOW)
   assert.equal(r.requests.length, 0)
@@ -54,15 +54,20 @@ test("markup-shaped and oversized strings are kept as plain capped text", () => 
   assert.ok(req.host.startsWith("<img"))
 })
 
-test("unknown outcomes count as done; duplicate ends are ignored", () => {
+test("unknown outcomes (incl. legacy done) are neutral ended, never confirmed; duplicate ends ignored", () => {
   const text = [
     line({ id: "d", t: NOW - 5000, event: "start", host: "h", cmd: "ssh h" }),
     line({ id: "d", t: NOW - 4000, event: "end", outcome: "exploded" }),
     line({ id: "d", t: NOW - 1000, event: "end", outcome: "cancelled" }),
   ].join("\n")
   const req = Model.parse(text, NOW).requests[0]
-  assert.equal(req.outcome, "done")
+  assert.equal(req.outcome, "ended")
   assert.equal(req.end, NOW - 4000)
+  const legacy = Model.parse([
+    line({ id: "l", t: NOW - 5000, event: "start", host: "h", cmd: "ssh h" }),
+    line({ id: "l", t: NOW - 4000, event: "end", outcome: "done" }),
+  ].join("\n"), NOW).requests[0]
+  assert.equal(legacy.outcome, "ended")
 })
 
 test("short label falls back to the program name", () => {

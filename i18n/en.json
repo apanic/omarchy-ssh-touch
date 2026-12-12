@@ -5,7 +5,7 @@
   "popup.title": "Security key requests",
   "popup.empty": "Nothing yet. Requests appear here when SSH asks for a touch.",
   "outcome.waiting": "waiting %1",
-  "outcome.done": "confirmed in %1",
+  "outcome.ended": "ended after %1",
   "outcome.cancelled": "cancelled after %1",
   "outcome.timeout": "timed out after %1",
   "time.seconds": "%1 s",

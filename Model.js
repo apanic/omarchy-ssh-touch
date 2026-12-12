@@ -2,7 +2,11 @@
 
 // Parses the event log written by ~/.local/bin/ssh-askpass-omarchy:
 // one JSON object per line, {v, id, t, event: "start", host, cmd} or
-// {v, id, t, event: "end", outcome: "done" | "cancelled" | "timeout"}.
+// {v, id, t, event: "end", outcome: "ended" | "cancelled" | "timeout"}.
+//
+// "ended" means ssh stopped waiting. It is deliberately neutral: the helper
+// cannot tell a touch from any other reason ssh stopped, so nothing here is
+// ever shown as a confirmed touch or a successful login.
 //
 // Everything in the file is treated as untrusted: lines that are not valid
 // events are skipped, strings are length-capped, and timestamps must be sane.
@@ -12,7 +16,7 @@ var MAX_REQUESTS = 8
 // A request older than this without an end was abandoned (the helper was
 // killed outright); never show it as waiting. The helper gives up at 120 s.
 var STALE_MS = 130 * 1000
-var OUTCOMES = { done: true, cancelled: true, timeout: true }
+var OUTCOMES = { ended: true, cancelled: true, timeout: true }
 
 function cap(value, length) {
   if (typeof value !== "string") return ""
@@ -60,7 +64,8 @@ function parse(text, nowMs) {
       var r = byId[e.id]
       if (!r || r.end !== null) continue
       r.end = Math.max(e.t, r.start)
-      r.outcome = OUTCOMES[e.outcome] ? e.outcome : "done"
+      // Anything unknown (including "done" from older helpers) is neutral.
+      r.outcome = OUTCOMES[e.outcome] ? e.outcome : "ended"
     }
   }
 

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.apanic.ssh-touch",
   "name": "SSH Touch",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "apanic",
   "license": "MIT",
   "description": "Shows when an SSH security key (YubiKey, Nitrokey, any FIDO2 key) is waiting for a touch, and which host is asking",

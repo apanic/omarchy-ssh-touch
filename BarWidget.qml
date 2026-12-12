@@ -22,21 +22,14 @@ BarWidget {
   readonly property bool waiting: pending !== null
   property bool popupOpen: false
   property double now: Date.now()
-  // Shown once the touch was given, so a quick touch still registers.
-  property bool justConfirmed: false
 
   function close() { popupOpen = false }
 
   function refresh(text) {
     now = Date.now()
-    var wasWaiting = waiting
     var parsed = Model.parse(text, now)
     requests = parsed.requests
     pending = parsed.pending
-    if (wasWaiting && !waiting && requests.length > 0 && requests[0].outcome === "done") {
-      justConfirmed = true
-      confirmedTimer.restart()
-    }
   }
 
   function elapsed(fromMs, toMs) {
@@ -83,12 +76,6 @@ BarWidget {
     onTriggered: root.refresh(logFile.text())
   }
 
-  Timer {
-    id: confirmedTimer
-    interval: 1500
-    onTriggered: root.justConfirmed = false
-  }
-
   // The pulse lives on this wrapper: WidgetButton drives its own opacity
   // (dimming), and animating that directly would break the binding.
   Item {
@@ -110,9 +97,8 @@ BarWidget {
       anchors.fill: parent
       bar: root.bar
       active: root.waiting
-      dimmed: !root.waiting && !root.justConfirmed
-      text: root.waiting ? "󰌋 " + Model.shortLabel(root.pending)
-                         : (root.justConfirmed ? "󰄬" : "󰌋")
+      dimmed: !root.waiting
+      text: root.waiting ? "󰌋 " + Model.shortLabel(root.pending) : "󰌋"
       tooltipText: root.waiting
         ? strings.t("tooltip.waiting").arg(root.pending.cmd)
         : (root.requests.length > 0

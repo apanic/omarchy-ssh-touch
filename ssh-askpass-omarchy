@@ -5,8 +5,10 @@
 # widget (io.github.apanic.ssh-touch) in $XDG_RUNTIME_DIR/ssh-touch/events.jsonl.
 #
 # OpenSSH runs the askpass with SSH_ASKPASS_PROMPT=none for these notices and
-# sends SIGTERM once the key was touched or the attempt ended. Ctrl+C, or ssh
-# going away first, is recorded as cancelled.
+# sends SIGTERM when it stops waiting. That does NOT prove a touch or a
+# successful login (ssh also stops us when it is killed or the key errors), so
+# it is recorded as the neutral `ended`. Ctrl+C, or ssh going away first, is
+# recorded as `cancelled`; no answer within 2 minutes as `timeout`.
 #
 # In a terminal, ssh only uses the askpass for touch requests when BatchMode is
 # on (otherwise it prints the request in the terminal): set `BatchMode yes` for
@@ -69,9 +71,9 @@ finish() {
   record --arg event end --arg outcome "$1"
   exit 0
 }
-# SIGTERM comes from ssh when it is done waiting (normally: you touched the
-# key). Ctrl+C in the terminal reaches us directly as SIGINT: cancelled.
-trap 'finish done' TERM
+# SIGTERM: ssh stopped waiting (usually after a touch, but unverified).
+# Ctrl+C in the terminal reaches us directly as SIGINT: cancelled.
+trap 'finish ended' TERM
 trap 'finish cancelled' INT HUP
 
 # Wait for ssh to stop us; notice if ssh disappears first; give up eventually.

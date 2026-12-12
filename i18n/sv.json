@@ -5,7 +5,7 @@
   "popup.title": "Förfrågningar till säkerhetsnyckeln",
   "popup.empty": "Inget än. Förfrågningar visas här när SSH ber om en beröring.",
   "outcome.waiting": "väntar %1",
-  "outcome.done": "bekräftad efter %1",
+  "outcome.ended": "avslutad efter %1",
   "outcome.cancelled": "avbruten efter %1",
   "outcome.timeout": "tidsgräns efter %1",
   "time.seconds": "%1 s",
