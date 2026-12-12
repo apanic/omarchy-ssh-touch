@@ -17,6 +17,30 @@ makes that visible:
 Seeing *which command* wants your touch is the point: if the key blinks and the bar
 names something you didn't start, don't touch it.
 
+## Using AI agents with SSH
+
+Coding agents (Claude Code, Codex, ...) increasingly run `ssh` for you: checking a
+server, restarting a service, deploying. With a plain key file, anything that runs as
+your user can use it, the agent included, with nobody watching.
+
+Moving the SSH key onto a security key changes that: every login needs a physical
+touch, and no software can press the button. The catch is that an agent's `ssh` runs
+without a terminal, so the request is invisible. The key just blinks and the agent
+seems stuck.
+
+SSH Touch closes that gap. The bar names the host and the notification shows the exact
+command that wants your touch, e.g. `ssh server1 sudo systemctl restart nginx`, so you
+approve or refuse knowingly:
+
+- **Expected?** Touch the key; the agent continues.
+- **Not what you asked for?** Don't touch it. The request times out (or press Ctrl+C
+  where it runs) and nothing happens on the server.
+- **Afterwards:** the popup keeps a short history of what was confirmed, cancelled or
+  left to time out.
+
+A tip for agents: they should batch their work into one `ssh` session where they can,
+so you're asked once instead of for every command.
+
 ## Works well with
 
 SSH Touch only shows touch requests; it doesn't create or manage keys. For that, see
